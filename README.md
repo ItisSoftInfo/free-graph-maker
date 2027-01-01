@@ -8,7 +8,7 @@
 
 Click the question that sounds like yours.
 
-<details open>
+<details>
 <summary><b>Which crystals are in my powder?</b></summary>
 <br>
 
@@ -20,9 +20,29 @@ You need: **XRD pattern**. Stack your patterns, mark the peaks, and read the dis
 
 </details>
 
-## Next in line
+<details>
+<summary><b>Which chemical bonds are in my sample?</b></summary>
+<br>
 
-FTIR spectrum, Raman spectrum, UV-Vis spectrum, PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
+You need: **FTIR spectrum**. Draw it in transmittance or absorbance, label the bands, and look up which bonds absorb there.
+
+<a href="https://itissoftinfo.github.io/free-graph-maker/ftir/"><img src="pictures/ftir.svg" width="420" alt="FTIR spectrum: open this graph"></a>
+
+**[Draw your FTIR spectrum now](https://itissoftinfo.github.io/free-graph-maker/ftir/)** or [watch the video first](https://youtu.be/un6nhIquybM)
+
+</details>
+
+## 2 graphs, one click each
+
+<table>
+<tr>
+<td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/xrd/"><img src="pictures/xrd.svg" width="250" alt="XRD pattern: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/xrd/">XRD pattern</a></b><br><a href="https://youtu.be/PyECoCAzycc">Watch the video</a></td>
+<td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/ftir/"><img src="pictures/ftir.svg" width="250" alt="FTIR spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/ftir/">FTIR spectrum</a></b><br><a href="https://youtu.be/un6nhIquybM">Watch the video</a></td>
+<td align="center" colspan="1">Your graph is not here yet?<br><b><a href="https://www.youtube.com/@ItisSoftInfo">Ask for it under a video</a></b></td>
+</tr>
+</table>
+
+Next in line: Raman spectrum, UV-Vis spectrum, PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
 
 ## Is your graph missing?
 
