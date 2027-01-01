@@ -32,17 +32,29 @@ You need: **FTIR spectrum**. Draw it in transmittance or absorbance, label the b
 
 </details>
 
-## 2 graphs, one click each
+<details>
+<summary><b>Is my carbon ordered or full of defects?</b></summary>
+<br>
+
+You need: **Raman spectrum**. Remove the background, fit the bands, and compare their heights and widths.
+
+<a href="https://itissoftinfo.github.io/free-graph-maker/raman/"><img src="pictures/raman.svg" width="420" alt="Raman spectrum: open this graph"></a>
+
+**[Draw your Raman spectrum now](https://itissoftinfo.github.io/free-graph-maker/raman/)** or [watch the video first](https://youtu.be/QV8jiWbuSSs)
+
+</details>
+
+## 3 graphs, one click each
 
 <table>
 <tr>
 <td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/xrd/"><img src="pictures/xrd.svg" width="250" alt="XRD pattern: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/xrd/">XRD pattern</a></b><br><a href="https://youtu.be/PyECoCAzycc">Watch the video</a></td>
 <td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/ftir/"><img src="pictures/ftir.svg" width="250" alt="FTIR spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/ftir/">FTIR spectrum</a></b><br><a href="https://youtu.be/un6nhIquybM">Watch the video</a></td>
-<td align="center" colspan="1">Your graph is not here yet?<br><b><a href="https://www.youtube.com/@ItisSoftInfo">Ask for it under a video</a></b></td>
+<td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/raman/"><img src="pictures/raman.svg" width="250" alt="Raman spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/raman/">Raman spectrum</a></b><br><a href="https://youtu.be/QV8jiWbuSSs">Watch the video</a></td>
 </tr>
 </table>
 
-Next in line: Raman spectrum, UV-Vis spectrum, PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
+Next in line: UV-Vis spectrum, PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
 
 ## Is your graph missing?
 
