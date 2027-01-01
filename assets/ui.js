@@ -22,7 +22,7 @@ GM.home = () => {
     return `<a class="card" data-id="${id}" href="${href(id)}">${pic}<b>${esc(t.name)}</b><span>${esc(t.blurb)}</span></a>`;
   };
   const soon = GM.PLAN.filter(id => !online(id)).map(id => esc(GM.TOOLS[id].name));
-  document.body.innerHTML = `<header class="bar"><span class="brand">It is Soft Info</span><a class="end" href="${CHANNEL}">The videos on YouTube</a></header>
+  document.body.innerHTML = `<header class="bar"><span class="brand">It is Soft Info</span>${GM.LIST ? `<a id="list" class="main" href="${GM.LIST}">YouTube Playlist</a>` : `<a class="end" href="${CHANNEL}">The videos on YouTube</a>`}</header>
   <main class="home"><h1>Draw your graph, set every detail, take it with you</h1><p class="lead">Paste your data from Excel, change what you like, and download a PNG or an SVG. Free and easy: no account, nothing to install, and your data stay on your device.</p>
   <div class="search"><label class="sr" for="seek">Search for a graph</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" id="seek" placeholder="Which graph do you need? Try spectrum, crystal or groups" autocomplete="off" spellcheck="false"><p id="found" role="status"></p><a class="miss" href="#ask">Not here? Ask for it</a></div>
   ${shelves().map(([t, l]) => `<section class="shelf"><h2>${t}</h2><div class="cards">${l.map(card).join('')}</div></section>`).join('')}

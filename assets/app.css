@@ -13,7 +13,7 @@ button, select, input[type=text], input[type=number], input[type=search], textar
 button { cursor: pointer; } button:hover:not(:disabled) { border-color: var(--muted); } button:disabled { opacity: .45; cursor: default; }
 button.main, a.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; } button.main:hover:not(:disabled), a.main:hover { border-color: var(--muted); }
 a.main { display: inline-flex; align-items: center; font-size: 14px; border: 1px solid var(--accent); border-radius: 6px; min-height: 34px; padding: 4px 10px; text-decoration: none; }
-#watch { background: var(--red); border-color: var(--red); } #watch:hover { border-color: var(--ink); }
+#watch, #list { background: var(--red); border-color: var(--red); } #watch:hover, #list:hover { border-color: var(--ink); } #list { margin-left: auto; }
 :is(button, select, input, textarea, summary, a, pre):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input:invalid { border-color: var(--bad); }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
