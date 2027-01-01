@@ -1,0 +1,80 @@
+<a href="https://itissoftinfo.github.io/free-graph-maker/"><img src="pictures/banner.svg" width="100%" alt="Free Graph Maker: draw your graph, set every detail, take it with you."></a>
+
+<p align="center"><a href="https://itissoftinfo.github.io/free-graph-maker/"><img src="pictures/open.svg" width="380" alt="Open the Graph Maker"></a></p>
+
+<p align="center"><b>Paste your data. Click what you want to change. Download PNG or SVG.</b><br>Free and easy: no account, nothing to install, and your data never leave your device.</p>
+
+## What do you want to find out?
+
+Click the question that sounds like yours.
+
+<details open>
+<summary><b>Which crystals are in my powder?</b></summary>
+<br>
+
+You need: **XRD pattern**. Stack your patterns, mark the peaks, and read the distance between the planes of atoms and the size of the crystals.
+
+<a href="https://itissoftinfo.github.io/free-graph-maker/xrd/"><img src="pictures/xrd.svg" width="420" alt="XRD pattern: open this graph"></a>
+
+**[Draw your XRD pattern now](https://itissoftinfo.github.io/free-graph-maker/xrd/)** or [watch the video first](https://youtu.be/PyECoCAzycc)
+
+</details>
+
+## Next in line
+
+FTIR spectrum, Raman spectrum, UV-Vis spectrum, PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
+
+## Is your graph missing?
+
+Write its name in a comment under any of [our videos](https://www.youtube.com/@ItisSoftInfo). We will explain it in a video of its own and add it here, free for you to draw.
+
+## Your first graph in a minute
+
+1. **Open a graph.** It starts with a sample, so you see at once what the data look like.
+2. **Click cell A1 of the table and paste** your own columns from Excel. The graph follows.
+3. **Click any part of the graph**, a line, a title, a number, and its settings open.
+4. **Download** it as PNG for Word and PowerPoint, or as SVG for a journal.
+
+<details>
+<summary><b>What can I change?</b></summary>
+<br>
+
+Almost everything: every colour (all named colours and all colormaps of Matplotlib, or your own), every text and its size and font, line widths and line styles, axes, ticks, grid, legend, labels, margins, and the size of the figure in millimeters. Undo takes any step back.
+
+</details>
+
+<details>
+<summary><b>Where do my data go?</b></summary>
+<br>
+
+Nowhere. The page draws in your browser. Nothing is uploaded, and there are no cookies and no counters. Your browser keeps your last figure on your own device, so you can go on where you stopped.
+
+</details>
+
+<details>
+<summary><b>Can I use my figure in a paper or a thesis?</b></summary>
+<br>
+
+Yes. The figures you make are yours, for any purpose, and you do not have to name us.
+
+</details>
+
+<details>
+<summary><b>Does it work without internet?</b></summary>
+<br>
+
+Yes. Click **Code**, then **Download ZIP**, unpack it and open index.html.
+
+</details>
+
+<details>
+<summary><b>Are the samples real measurements?</b></summary>
+<br>
+
+No, they are made up for teaching. Lists such as the usual bands of FTIR and Raman help you to read a graph; they do not prove a substance.
+
+</details>
+
+## Licence
+
+Code: [MIT](LICENSE). Texts and drawings of the pages: CC BY 4.0. Colours: see [CREDITS.txt](CREDITS.txt). Made by [It is Soft Info](https://www.youtube.com/@ItisSoftInfo).

@@ -1,0 +1,4 @@
+/* All graphs in the order of their videos; those that are online already; their videos. make/uploads.py writes this file for every upload. */
+GM.PLAN = ['xrd', 'ftir', 'raman', 'uv-vis', 'pl', 'box-plot', 'affinity-diagram', 'correlation-heatmap', '3d-frequency', 'phase-diagram', 'split-plot', 'eye-diagram', 'bpmn-diagram'];
+GM.ONLINE = GM.PLAN.slice(0, 1);
+GM.VIDEOS = {'xrd': 'https://youtu.be/PyECoCAzycc'};
