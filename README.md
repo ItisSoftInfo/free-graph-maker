@@ -56,7 +56,19 @@ You need: **UV-Vis spectrum**. Read the maximum, draw the calibration line, and 
 
 </details>
 
-## 4 graphs, one click each
+<details>
+<summary><b>Which light does my sample give back?</b></summary>
+<br>
+
+You need: **PL spectrum**. Switch between wavelength and energy, fit the peaks, and read the band gap and the defects.
+
+<a href="https://itissoftinfo.github.io/free-graph-maker/pl/"><img src="pictures/pl.svg" width="420" alt="PL spectrum: open this graph"></a>
+
+**[Draw your PL spectrum now](https://itissoftinfo.github.io/free-graph-maker/pl/)** or [watch the video first](https://youtu.be/msnFqIVDIng)
+
+</details>
+
+## 5 graphs, one click each
 
 <table>
 <tr>
@@ -66,11 +78,12 @@ You need: **UV-Vis spectrum**. Read the maximum, draw the calibration line, and 
 </tr>
 <tr>
 <td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/uv-vis/"><img src="pictures/uv-vis.svg" width="250" alt="UV-Vis spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/uv-vis/">UV-Vis spectrum</a></b><br><a href="https://youtu.be/MTD2T1xuIfE">Watch the video</a></td>
-<td align="center" colspan="2">Your graph is not here yet?<br><b><a href="https://www.youtube.com/@ItisSoftInfo">Ask for it under a video</a></b></td>
+<td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/pl/"><img src="pictures/pl.svg" width="250" alt="PL spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/pl/">PL spectrum</a></b><br><a href="https://youtu.be/msnFqIVDIng">Watch the video</a></td>
+<td align="center" colspan="1">Your graph is not here yet?<br><b><a href="https://www.youtube.com/@ItisSoftInfo">Ask for it under a video</a></b></td>
 </tr>
 </table>
 
-Next in line: PL spectrum, Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
+Next in line: Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
 
 ## Is your graph missing?
 
