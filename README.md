@@ -68,7 +68,19 @@ You need: **PL spectrum**. Switch between wavelength and energy, fit the peaks, 
 
 </details>
 
-## 5 graphs, one click each
+<details>
+<summary><b>Do my groups differ?</b></summary>
+<br>
+
+You need: **Box plot**. See the middle, the spread and the outliers of every group side by side, with every point if you like.
+
+<a href="https://itissoftinfo.github.io/free-graph-maker/box-plot/"><img src="pictures/box-plot.svg" width="420" alt="Box plot: open this graph"></a>
+
+**[Draw your Box plot now](https://itissoftinfo.github.io/free-graph-maker/box-plot/)** or [watch the video first](https://youtu.be/P2SIvifukuo)
+
+</details>
+
+## 6 graphs, one click each
 
 <table>
 <tr>
@@ -79,11 +91,11 @@ You need: **PL spectrum**. Switch between wavelength and energy, fit the peaks, 
 <tr>
 <td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/uv-vis/"><img src="pictures/uv-vis.svg" width="250" alt="UV-Vis spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/uv-vis/">UV-Vis spectrum</a></b><br><a href="https://youtu.be/MTD2T1xuIfE">Watch the video</a></td>
 <td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/pl/"><img src="pictures/pl.svg" width="250" alt="PL spectrum: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/pl/">PL spectrum</a></b><br><a href="https://youtu.be/msnFqIVDIng">Watch the video</a></td>
-<td align="center" colspan="1">Your graph is not here yet?<br><b><a href="https://www.youtube.com/@ItisSoftInfo">Ask for it under a video</a></b></td>
+<td align="center" width="33%"><a href="https://itissoftinfo.github.io/free-graph-maker/box-plot/"><img src="pictures/box-plot.svg" width="250" alt="Box plot: open this graph"></a><br><b><a href="https://itissoftinfo.github.io/free-graph-maker/box-plot/">Box plot</a></b><br><a href="https://youtu.be/P2SIvifukuo">Watch the video</a></td>
 </tr>
 </table>
 
-Next in line: Box plot, Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
+Next in line: Affinity diagram, Correlation heatmap, 3D frequency plot, Phase diagram, Split plot design, Eye diagram, BPMN diagram. Each one arrives here on the day of its video.
 
 ## Is your graph missing?
 
