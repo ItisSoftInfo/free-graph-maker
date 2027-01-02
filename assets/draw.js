@@ -60,6 +60,8 @@ const line = (x1, y1, x2, y2, col, w, d = 'solid', op = 1) => w > 0 ? `<line x1=
 const mark = (m, x, y, d, col, op = 1, down) => {
   const h = d / 2, f = `fill="${esc(col)}"${op < 1 ? ` fill-opacity="${r(op)}"` : ''}`, st = `fill="none" stroke="${esc(col)}" stroke-width="${r(Math.max(d * .18, .4))}"${op < 1 ? ` stroke-opacity="${r(op)}"` : ''}`, P = a => `<path d="M${a.map(p => r(x + p[0] * h) + ' ' + r(y + p[1] * h)).join('L')}Z" ${f}/>`;
   if (m === 'circle') return `<circle cx="${r(x)}" cy="${r(y)}" r="${r(h)}" ${f}/>`;
+  if (m === 'ring') return `<circle cx="${r(x)}" cy="${r(y)}" r="${r(h * .9)}" ${st}/>`;
+  if (m === 'star') return `<path d="${[0, 60, 120].map(a => { const u = Math.sin(a * Math.PI / 180) * h, v = Math.cos(a * Math.PI / 180) * h; return `M${r(x - u)} ${r(y - v)}L${r(x + u)} ${r(y + v)}`; }).join('')}" ${st}/>`;
   if (m === 'square') return P([[-.89, -.89], [.89, -.89], [.89, .89], [-.89, .89]]);
   if (m === 'diamond') return P([[0, -1.2], [1.2, 0], [0, 1.2], [-1.2, 0]]);
   if (m === 'tri') return down ? P([[0, 1], [1, -.8], [-1, -.8]]) : P([[0, -1], [1, .8], [-1, .8]]);
@@ -85,16 +87,17 @@ GM.draw = S => {
   const o = S.o, kind = GM.TOOLS[S.tool].kind, W = o.w * MM, H = o.h * MM, F = { mm: MM }, warn = [];
   const T = (x, y, s, a) => txt(S, x, y, s, a), wid = (s, z, b, i) => GM.width(s, z, o.font, b, i);
   const box = kind === 'box', hz = box && o.horiz, cur = box ? [] : lay ? Object.assign([], { pk: [], head: 0 }) : GM.curves(S);
-  const groups = box ? S.series.map((s, i) => ({ s, i })).filter(g => g.s.on && GM.data[g.i]).map(g => ({ ...g, v: GM.data[g.i].y, b: GM.box(GM.data[g.i].y, o) })) : [];
+  const groups = box ? S.series.map((s, i) => ({ s, i })).filter(g => g.s.on && GM.data[g.i]).map(g => { const v = GM.data[g.i].y, b = GM.box(v, o); return { ...g, v, b, alone: GM.boxes.alone(b, o) }; }) : []; if (box) groups.splice(0, groups.length, ...GM.boxes.sort(groups, o));
   if (lay?.warn) warn.push(...lay.warn);
   if (!cur.length && !groups.length && !(lay && !lay.empty)) return { empty: true, W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${r(o.w)}mm" height="${r(o.h)}mm" viewBox="0 0 ${r(W)} ${r(H)}"><rect width="100%" height="100%" fill="${esc(o.bg)}"/></svg>` };
 
   /* limits of the value axis and, for curves, of the x axis */
-  let vLo = lay ? lay.ext[2] : box ? Math.min(...groups.map(g => Math.min(o.pts === 'none' ? g.b.lo : g.b.min, g.b.lo))) : Math.min(...cur.map(c => c.lo));
-  let vHi = lay ? lay.ext[3] : box ? Math.max(...groups.map(g => Math.max(o.pts === 'none' ? g.b.hi : g.b.max, g.b.hi))) : Math.max(...cur.map(c => c.hi));
+  let vLo = lay ? lay.ext[2] : box ? Math.min(...groups.map(g => g.alone ? g.b.min : Math.min(o.pts === 'none' && o.dist === 'none' ? g.b.lo : g.b.min, g.b.lo))) : Math.min(...cur.map(c => c.lo));
+  let vHi = lay ? lay.ext[3] : box ? Math.max(...groups.map(g => g.alone ? g.b.max : Math.max(o.pts === 'none' && o.dist === 'none' ? g.b.hi : g.b.max, g.b.hi))) : Math.max(...cur.map(c => c.hi));
   const log = o.yLog === 'log' && (box || o.stack === 'over');
   if (log) { const p = (lay ? [vLo, vHi] : box ? groups.flatMap(g => g.v) : cur.flatMap(c => c.y)).filter(v => v > 0); if (!p.length) warn.push('A logarithmic scale needs values above zero.'); vLo = Math.min(...p, vHi > 0 ? vHi : 1); }
   const f = v => log ? Math.log10(Math.max(v, 1e-300)) : v, fi = v => log ? 10 ** v : v;
+  const dist = box && groups.length ? GM.boxes.dist(groups, o, f, log) : null; if (dist) { vLo = Math.min(vLo, fi(dist.lo)); vHi = Math.max(vHi, fi(dist.hi)); }      /* room for the histograms and curves */
   const pk = box ? [] : cur.pk;
   const room = (o.yRoom / 100) * (f(vHi) - f(vLo) || 1), down = o.peakDown;
   let yLo = o.yMin ?? null, yHi = o.yMax ?? null; if (log && yLo != null && yLo <= 0) { yLo = null; warn.push('The axis start must be above zero on a logarithmic scale.'); }
@@ -157,6 +160,7 @@ GM.draw = S => {
   const C = lay ? { ...GM.el, X, Y, P, T, wid, r, esc, x0, x1, v0, v1, fi, f, log, o, S } : null, clip = `clip-path="url(#c${S.tool})"`;
   const lid = 'l' + S.tool; if (lit && o.light !== 'none') B.push(GM.light.gradient(lid, P, S, x0, x1));
   if (lay && lay.back) B.push(`<g ${clip}>${lay.back(C)}</g>`);
+  const areas = box ? GM.boxes.back(groups, o, P, slot, hz) : ['', '']; B.push(areas[0]);
   let ma = '', mb = '';
   S.marks.filter(m => isNum(m.a)).forEach(m => {
     const a = pos(m, m.a), fl = flat(m);
@@ -177,6 +181,7 @@ GM.draw = S => {
   }
   B.push(G('marks', ma)); if (lit && o.light === 'strip') { const h = Math.min(o.lightH, P.h); B.push(G('light', `<rect x="${r(P.x)}" y="${r(P.y + P.h - h)}" width="${r(P.w)}" height="${r(h)}" fill="url(#${lid})" fill-opacity="${r(o.lightOp / 100)}"/>`)); }
 
+  B.push(areas[1]);
   /* the data */
   const id = 'c' + S.tool; F.text = [];
   let d = lay ? lay.over(C) : '', over = '', shade = '';
@@ -190,20 +195,7 @@ GM.draw = S => {
     if (s.mark !== 'none') for (let i = 0; i < c.x.length; i += Math.max(1, s.every)) if (c.x[i] >= x0 && c.x[i] <= x1 && inV(c.y[i])) q += mark(s.mark, X(c.x[i]), Y(c.y[i]), s.ms, s.col, op);
     d += `<g data-g="series" data-s="${c.i}">${q}</g>`;
   });
-  else groups.forEach((g, k) => {
-    const { s, b } = g, c = cat(k), hw = slot * o.boxW / 200, cw = hw * o.cap / 100, e = s.edge || s.col; let q = '';
-    const pt = (off, v) => hz ? [V(v), c + off] : [c + off, V(v)], seg = (o1, a, o2, z, col, w, ds) => { const p = pt(o1, a), t = pt(o2, z); return line(p[0], p[1], t[0], t[1], col, w, ds); };
-    q += seg(0, b.q1, 0, b.lo, e, o.whiskW, o.whiskDash) + seg(0, b.q3, 0, b.hi, e, o.whiskW, o.whiskDash); if (o.cap > 0) q += seg(-cw, b.lo, cw, b.lo, e, o.whiskW) + seg(-cw, b.hi, cw, b.hi, e, o.whiskW);
-    const nw = hw * .5, sh = o.notch ? [[-hw, b.q1], [hw, b.q1], [hw, b.cilo], [nw, b.med], [hw, b.cihi], [hw, b.q3], [-hw, b.q3], [-hw, b.cihi], [-nw, b.med], [-hw, b.cilo]] : [[-hw, b.q1], [hw, b.q1], [hw, b.q3], [-hw, b.q3]];
-    const path = 'M' + sh.map(p => pt(...p).map(v => r(v)).join(' ')).join('L') + 'Z';
-    q += `<path d="${path}" fill="${o.plotBg === 'none' ? 'none' : esc(o.plotBg)}"/><path d="${path}" fill="${esc(s.col)}" fill-opacity="${r(o.fillOp / 100)}" stroke="${o.boxLine > 0 ? esc(e) : 'none'}" stroke-width="${r(o.boxLine)}" stroke-linejoin="round"/>`;
-    const mw = o.notch ? nw : hw; q += seg(-mw, b.med, mw, b.med, o.medColBy === 'own' ? o.medCol : e, o.medW);
-    g.jit = g.v.map((_, i) => o.pts === 'all' ? (((i * .61803398875) % 1) * 2 - 1) * o.jit / 100 : 0);
-    if (o.pts !== 'none') g.v.forEach((v, i) => { if (!inV(v) || (o.pts === 'out' && v >= b.lo && v <= b.hi)) return; const p = pt(g.jit[i] * hw, v); q += mark('circle', p[0], p[1], o.ptSize, e, o.ptOp / 100); });
-    if (o.mean) { const p = pt(0, b.mean); q += mark(o.meanMark, p[0], p[1], o.meanSize, o.meanCol); }
-    if (o.medVal) { const p = pt(hw, b.med), t = fmt(b.med, Math.max(vDec, 1)); over += hz ? T(p[0], c - hw - 3, t, { size: fz, col: o.numCol, anchor: 'middle' }) : T(p[0] + 3, p[1] + fz * .35, t, { size: fz, col: o.numCol }); }
-    d += `<g data-g="series" data-s="${g.i}">${q}</g>`;
-  });
+  else { const q = GM.boxes.draw(groups, o, { V, U: u => hz ? xT(u) : yT(u), cat, inV, slot, hz, fz, vDec, T, dist }); d += q.d; over += q.over; F.plan = q.plan; }
   B.push(`<clipPath id="${id}"><rect x="${r(P.x)}" y="${r(P.y)}" width="${r(P.w)}" height="${r(P.h)}"/></clipPath><g clip-path="url(#${id})">${G('light', shade)}${d}</g>`, G('box', over), lay && lay.top ? lay.top(C) : '');
 
   /* peak marks and labels; labels that would touch are moved apart and get a thin leader */
@@ -290,7 +282,7 @@ GM.draw = S => {
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${r(o.w)}mm" height="${r(o.h)}mm" viewBox="0 0 ${r(W)} ${r(H)}" font-family="${esc(GM.stack(o.font))}">${B.join('')}</svg>`;
   const inv = px => o.xRev ? x1 - (px - P.x) / P.w * (x1 - x0) : x0 + (px - P.x) / P.w * (x1 - x0);
-  return { svg, W, H, P, X, Y, V, inv, lay, C, cur, groups, pk, x0, x1, v0, v1, fi, xt, vt, log, rev, warn, F, slot, cat, hz, vDec, xDec, legRows, top: tt, exc, topH };
+  return { svg, W, H, P, X, Y, V, inv, lay, C, cur, groups, pk, x0, x1, v0, v1, fi, xt, vt, log, rev, warn, F, slot, cat, hz, vDec, xDec, legRows, dist, top: tt, exc, topH };
 };
 /* the file version: no inner marks of the page */
 GM.clean = (svg, clear) => { svg = svg.replace(/ data-(g|s|o|drag)="[^"]*"/g, ''); return clear ? svg.replace(/<g><rect width="[^"]*" height="[^"]*" fill="[^"]*"\/>/, '<g>') : svg; };

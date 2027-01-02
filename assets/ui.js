@@ -8,7 +8,7 @@ mode = store.get('gm:mode') === 'text' ? 'text' : 'table';
 const kind = () => GM.TOOLS[S.tool].kind, plug = () => GM.kindOf(S), variant = S => GM.kindOf(S)?.variant?.(S);
 
 /* ---------- home ---------- */
-const CHANNEL = 'https://www.youtube.com/@ItisSoftInfo', online = id => !GM.ONLINE || GM.ONLINE.includes(id), shelves = () => GM.SHELVES.map(([t, l]) => [t, l.filter(online)]).filter(q => q[1].length);
+const REPO = 'https://github.com/ItisSoftInfo/free-graph-maker', CHANNEL = 'https://www.youtube.com/@ItisSoftInfo', online = id => !GM.ONLINE || GM.ONLINE.includes(id), shelves = () => GM.SHELVES.map(([t, l]) => [t, l.filter(online)]).filter(q => q[1].length);
 const ASK = 'Write its name in a comment under any of our videos. We will explain it in a video of its own and add it here, free for you to draw.';
 const SOON = 'Its video and its page come together. Would you like it first? Say so in a comment under any of our videos.';
 const flat = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), tight = t => flat(t).replace(/[^a-z0-9]/g, '');
@@ -22,7 +22,7 @@ GM.home = () => {
     return `<a class="card" data-id="${id}" href="${href(id)}">${pic}<b>${esc(t.name)}</b><span>${esc(t.blurb)}</span></a>`;
   };
   const soon = GM.PLAN.filter(id => !online(id)).map(id => esc(GM.TOOLS[id].name));
-  document.body.innerHTML = `<header class="bar"><span class="brand">It is Soft Info</span>${GM.LIST ? `<a id="list" class="main" href="${GM.LIST}">YouTube Playlist</a>` : `<a class="end" href="${CHANNEL}">The videos on YouTube</a>`}</header>
+  document.body.innerHTML = `<header class="bar"><a class="brand" href="${REPO}" title="The Free Graph Maker on GitHub">It is Soft Info</a>${GM.LIST ? `<a id="list" class="main" href="${GM.LIST}">YouTube Playlist</a>` : `<a class="end" href="${CHANNEL}">The videos on YouTube</a>`}</header>
   <main class="home"><h1>Draw your graph, set every detail, take it with you</h1><p class="lead">Paste your data from Excel, change what you like, and download a PNG or an SVG. Free and easy: no account, nothing to install, and your data stay on your device.</p>
   <div class="search"><label class="sr" for="seek">Search for a graph</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" id="seek" placeholder="Which graph do you need? Try spectrum, crystal or groups" autocomplete="off" spellcheck="false"><p id="found" role="status"></p><a class="miss" href="#ask">Not here? Ask for it</a></div>
   ${shelves().map(([t, l]) => `<section class="shelf"><h2>${t}</h2><div class="cards">${l.map(card).join('')}</div></section>`).join('')}
@@ -67,7 +67,7 @@ const field = (i, v, id) => {
 };
 const row = (i, v, id, changed) => `<div class="row${i.y === 'chk' ? ' chk' : ''}"><label for="${id}${i.y === 'num' ? 'n' : ''}">${esc(i.t)}</label>${field(i, v, id)}${changed ? `<button class="back" data-back="${i.k}" title="Back to the start value" aria-label="Back to the start value: ${esc(i.t)}">↺</button>` : ''}</div>`;
 const num = (k, t, min, max, step, unit) => ({ k, t, y: 'num', min, max, step, unit }), sel = (k, t, opts) => ({ k, t, y: 'sel', opts }), col = (k, t) => ({ k, t, y: 'col' }), aut = (k, t) => ({ k, t, y: 'auto' }), str = (k, t) => ({ k, t, y: 'txt' });
-GM.serItems = box => [str('name', 'Name'), col('col', box ? 'Fill colour' : 'Colour'), ...(box ? [col('edge', 'Outline colour')] : [num('w', 'Line width', 0, 10, .1, 'pt'), sel('dash', 'Line style', GM.DASHES), num('op', 'Strength', 5, 100, 1, '%'), num('fill', 'Shade under the curve', 0, 100, 1, '%'), sel('mark', 'Symbols', GM.MARKS), num('ms', 'Symbol size', 1, 20, .5, 'pt'), num('every', 'Symbol on every nth point', 1, 200, 1, '')])];
+GM.serItems = box => [str('name', 'Name'), col('col', box ? 'Fill colour' : 'Colour'), ...(box ? [col('edge', 'Outline colour'), col('area', 'Background of its area')] : [num('w', 'Line width', 0, 10, .1, 'pt'), sel('dash', 'Line style', GM.DASHES), num('op', 'Strength', 5, 100, 1, '%'), num('fill', 'Shade under the curve', 0, 100, 1, '%'), sel('mark', 'Symbols', GM.MARKS), num('ms', 'Symbol size', 1, 20, .5, 'pt'), num('every', 'Symbol on every nth point', 1, 200, 1, '')])];
 GM.serFields = S => GM.kindOf(S)?.serItems?.(S) || GM.serItems(GM.TOOLS[S.tool].kind === 'box');
 GM.ui = { row, num, sel, col, aut, str };
 GM.markItems = (m, xy) => {
@@ -102,12 +102,13 @@ const custom = {
   series: () => {
     const K = plug(), box = kind() === 'box', fields = GM.serFields(S), sw = id => GM.palette(id, 5).map(c => `<i style="background:${c}"></i>`).join(''), map = /^map:/.test(S.pal) && GM.pal(S.pal);
     return `<div class="pals" role="group" aria-label="Colour sets">${Object.entries(GM.PAL).map(([k, p]) => `<button data-pal="${k}" aria-pressed="${S.pal === k}"><span>${sw(k)}</span>${esc(p.n)}</button>`).join('')}<button id="maps" class="maps" aria-pressed="${!!map}"><span>${map ? sw(S.pal) : ['plasma', 'coolwarm', 'viridis'].map(m => [.1, .35, .6, .85].map(t => `<i style="background:${GM.colours.at(m, t)}"></i>`).join('')).join('')}</span>${map ? `Matplotlib: ${esc(map.n)}. Change it` : 'All Matplotlib colormaps'}</button></div>` +
-      S.series.map((s, i) => `<details class="sub" data-sub="s${i}"${open.has('s' + i) ? ' open' : ''}><summary><i class="dot" style="background:${esc(s.col)}"></i>${esc(GM.plain(s.name || S.o.bdNone || ''))}</summary><div data-list="series" data-i="${i}">${fields.map(t => row(t, t.k === 'edge' ? s.edge || s.col : s[t.k], `s${i}${t.k}`)).join('')}${row({ k: 'on', t: 'Show it', y: 'chk' }, s.on, `s${i}on`)}${S.series.length > 1 && !box && !K?.noSame ? `<button data-same="${i}">Use this line style for all</button>` : ''}</div></details>`).join('');
+      S.series.map((s, i) => `<details class="sub" data-sub="s${i}"${open.has('s' + i) ? ' open' : ''}><summary><i class="dot" style="background:${esc(s.col)}"></i>${esc(GM.plain(s.name || S.o.bdNone || ''))}</summary><div data-list="series" data-i="${i}">${fields.filter(t => t.k !== 'area').map(t => row(t, t.k === 'edge' ? s.edge || s.col : s[t.k], `s${i}${t.k}`)).join('')}${row({ k: 'on', t: 'Show it', y: 'chk' }, s.on, `s${i}on`)}${S.series.length > 1 && !box && !K?.noSame ? `<button data-same="${i}">Use this line style for all</button>` : ''}</div></details>`).join('');
   },
   peaks: () => {
     if (!S.o.peakShow) return ''; const l = D?.pk || [];
     return `<p class="hint">${S.peaks ? 'This is your own list.' : 'Found by the page. Change any row and the list becomes yours.'}</p><div class="pk" data-list="peaks">${l.map((p, i) => `<div data-i="${i}"><input type="checkbox" id="p${i}on" data-k="on" aria-label="Show"${p.on ? ' checked' : ''}><i class="dot" style="background:${esc(S.series[p.s]?.col || '#999999')}"></i><input type="number" id="p${i}x" step="any" data-k="x" aria-label="Position" value="${+p.x.toFixed(4)}"><input type="text" id="p${i}t" data-k="text" aria-label="Name" value="${esc(p.text)}" placeholder="name"><button data-del="${i}" aria-label="Remove this peak">×</button></div>`).join('')}</div><div class="btns"><button data-addpk="1">Add a peak</button>${S.peaks ? '<button data-autopk="1">Find the peaks again</button>' : ''}</div>`;
   },
+  areas: () => `<p class="hint">The colour of each group\u2019s area. Choose one, and the background shows it.</p>` + S.series.map((s, i) => `<div data-list="series" data-i="${i}">${row({ k: 'area', t: GM.plain(s.name), y: 'col' }, s.area || GM.boxes.tint(s), `s${i}area`)}</div>`).join(''),
   marks: () => `<div class="btns"><button data-add="area">Add a shaded area</button><button data-add="line">Add a line</button><button data-add="note">Add a note</button></div>` + S.marks.map((m, i) => `<details class="sub" data-sub="m${i}"${open.has('m' + i) ? ' open' : ''}><summary>${{ area: 'Shaded area', line: 'Line', note: 'Note' }[m.type]}${m.text ? ': ' + esc(GM.plain(m.text)) : ''}</summary><div data-list="marks" data-i="${i}">${GM.markItems(m, GM.numX(S)).map(t => row(t, m[t.k], `m${i}${t.k}`)).join('')}<button data-delmark="${i}">Remove</button></div></details>`).join(''),
 };
 const startValues = () => { const d = GM.data, v = variant(S), s = GM.fresh(S.tool, v); GM.data = d; s.variant = v; return s; };
@@ -132,6 +133,7 @@ const paint = () => {
   const msg = D.empty ? S.note : D.warn.join(' '); $('#warn').textContent = msg; $('#warn').hidden = !msg;
   /* the lower part follows the drawing: the reading, the field plan, and the sheet when a plan gives way to a plot */
   if (tab !== 'data' || plug()?.dataTab?.(S, D)?.whole || !$('#sheet, #text') || extra !== (plug()?.dataTab?.(S, D)?.html || '')) under();
+  else if ($('#about')) $('#about').textContent = source();
 };
 
 /* ---------- under the graph ---------- */
@@ -157,10 +159,12 @@ const read = () => {
   const f = (v, d = 1) => GM.fmt(v, d), t = S.tool, o = S.o; if (D.empty) return '<p>No data yet.</p>'; if (plug()) return plug().read(S, D);
   const lit = GM.light.of(S);
   if (kind() === 'box') {
-    const g = D.groups, top = [...g].sort((a, b) => b.b.med - a.b.med)[0], wide = [...g].sort((a, b) => b.b.iqr - a.b.iqr)[0];
+    const g = D.groups, top = [...g].sort((a, b) => b.b.med - a.b.med)[0], wide = [...g].sort((a, b) => b.b.iqr - a.b.iqr)[0], few = g.filter(a => !a.alone && a.b.n <= 5);
     return '<p>The line in a box is the median: half of the values are below it. The box holds the middle half of the values. Points beyond the whiskers are possible outliers: check them, but do not delete them for that reason alone.</p>' +
       tbl(['Group', 'n', 'Median', 'Lower quartile', 'Upper quartile', 'Box height (IQR)', 'Whiskers', 'Outside', 'Mean', 'SD'], g.map(a => [nm(a.i), a.b.n, f(a.b.med, 2), f(a.b.q1, 2), f(a.b.q3, 2), f(a.b.iqr, 2), `${f(a.b.lo, 2)} to ${f(a.b.hi, 2)}`, a.b.out.length ? a.b.out.map(v => f(v, 2)).join(', ') : 'none', f(a.b.mean, 2), f(a.b.sd, 2)])) +
-      (g.length > 1 ? `<p>Highest median: <b>${rt(top.s.name)}</b> (${f(top.b.med, 2)}). Widest middle half: <b>${rt(wide.s.name)}</b> (${f(wide.b.iqr, 2)}). Overlapping boxes do not prove that groups are equal, and separate boxes are not a test. Use a statistical test for that.</p>` : '');
+      (g.length > 1 ? `<p>Highest median: <b>${rt(top.s.name)}</b> (${f(top.b.med, 2)}). Widest middle half: <b>${rt(wide.s.name)}</b> (${f(wide.b.iqr, 2)}). Overlapping boxes do not prove that groups are equal, and separate boxes are not a test. Use a statistical test for that.</p>` : '') +
+      (few.length ? `<p class="few">Few values: ${few.map(a => `<b>${rt(a.s.name)}</b> (${a.b.n})`).join(', ')}. A box made of so few values changes with every single one of them, so show their points instead: Points and outliers, <b>Points only, no box</b>.</p>` : '') +
+      `<p>For your caption: <b id="caption">${esc(GM.boxes.caption(g, o))}</b></p>`;
   }
   const list = (lit && S.peaks ? everyPeak() : S.peaks || GM.peakList({ ...S, o: { ...o, peakSer: lit ? 'all' : o.peakSer } }, D.cur)).filter(p => p.on && D.cur.some(c => c.i === p.s)).map(p => {
     const c = D.cur.find(c => c.i === p.s), near = p.fwhm ? p : GM.peaks(c.x, c.y0, { down: o.peakDown, prom: .5, dist: 0, max: 400 }).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0], ok = near && Math.abs(near.x - p.x) < (c.x[c.x.length - 1] - c.x[0]) * .005;
@@ -189,12 +193,13 @@ const read = () => {
 };
 const OWN = 'Your data. They stay on this device.';
 let extra = '';                                                       // what a graph shows above its table
+const source = () => S.sample ? (plug()?.about?.(S) || GM.TOOLS[S.tool].about) + ' Replace it with your own data.' : OWN;   // the line above the table
 const under = () => {
   $$('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); const u = $('#under');
   if (tab === 'data') {
     const K = plug(); extra = K?.dataTab?.(S, D)?.html || ''; if (K?.dataTab?.(S, D)?.whole) { u.innerHTML = K.dataTab(S, D).html; return; }
     const lay = K ? K.layouts || {} : kind() === 'box' ? { cols: 'One column per group', long: 'Two columns: group, value' } : { xy: 'First column x, then one column per curve', xyxy: 'Pairs of columns: x, y, x, y' };
-    u.innerHTML = `<p id="about">${S.sample ? esc(K?.about?.(S) || GM.TOOLS[S.tool].about) + ' Replace it with your own data.' : OWN}</p>${K?.dataTab?.(S, D)?.html || ''}<div class="btns"><span class="seg" role="group" aria-label="Show the data as"><button data-mode="table" aria-pressed="${mode !== 'text'}">Table</button><button data-mode="text" aria-pressed="${mode === 'text'}">Text</button></span><button id="pick">Open a file (CSV, TXT, XY)</button><button id="clear">Clear</button>${S.sample ? '' : '<button id="sample">Bring the sample back</button>'}<span class="row in"${Object.keys(lay).length < 2 ? ' hidden' : ''}><label for="lay">Columns</label><select id="lay">${Object.entries(lay).map(([k, t]) => `<option value="${k}"${k === S.layout ? ' selected' : ''}>${t}</option>`).join('')}</select></span></div>
+    u.innerHTML = `<p id="about">${esc(source())}</p>${K?.dataTab?.(S, D)?.html || ''}<div class="btns"><span class="seg" role="group" aria-label="Show the data as"><button data-mode="table" aria-pressed="${mode !== 'text'}">Table</button><button data-mode="text" aria-pressed="${mode === 'text'}">Text</button></span><button id="pick">Open a file (CSV, TXT, XY)</button><button id="clear">Clear</button>${S.sample ? '' : '<button id="sample">Bring the sample back</button>'}<span class="row in"${Object.keys(lay).length < 2 ? ' hidden' : ''}><label for="lay">Columns</label><select id="lay">${Object.entries(lay).map(([k, t]) => `<option value="${k}"${k === S.layout ? ' selected' : ''}>${t}</option>`).join('')}</select></span></div>
     ${mode === 'text' ? `<label for="text" class="hint">${K?.textHint?.(S) || 'Paste from Excel, or drop a file here'}</label><textarea id="text" rows="11" spellcheck="false">${esc(S.text)}</textarea>` : `<p class="hint">Click a cell and type. To use your own table, copy it in Excel, click cell A1 here and press Ctrl\u00a0+\u00a0V.${K?.textHint ? ' ' + K.textHint(S).replace(/ ?Paste from Excel.*$/, '') : ''}</p>${GM.tableHtml()}`}<p id="note" role="status">${esc(S.note)}</p>`;
     if (mode !== 'text') GM.tableOpen(S.text, sheetFor(K));
   } else u.innerHTML = read();
@@ -245,8 +250,8 @@ document.addEventListener('input', ev => {
   if (where === 'o' && /Step$/.test(k) && v !== null && v <= 0) return;
   if (where === 'o' && /Dec$/.test(k) && v !== null && !(Number.isInteger(v) && v >= 0 && v <= 8)) return;
   if (pair) $$('input', pair).forEach(o => { if (o !== e) o.value = v; });
-  if (where === 'o') { S.o[k] = v; if (whatChanged(k)) reload(); if (['prom', 'dist', 'maxPk', 'peakSer', 'peakDown'].includes(k)) S.peaks = null; }
-  else if (where === 'series') { const s = S.series[+l.dataset.i]; s[k] = v; if (k === 'col') $('.dot', l.closest('details')).style.background = v; }
+  if (where === 'o') { S.o[k] = v; if (k === 'areas' && v === 'own' && !S.series.some(s => s.area)) S.series.forEach(s => { s.area = GM.boxes.tint(s); }); if (whatChanged(k)) reload(); if (['prom', 'dist', 'maxPk', 'peakSer', 'peakDown'].includes(k)) S.peaks = null; }
+  else if (where === 'series') { const s = S.series[+l.dataset.i]; s[k] = v; if (k === 'col') $('.dot', l.closest('details')).style.background = v; if (k === 'area' && S.o.areas !== 'own') { if (S.o.areas === 'box') S.series.forEach(q => { q.area ||= GM.boxes.tint(q); }); S.o.areas = 'own'; } }
   else if (where === 'marks') S.marks[+l.dataset.i][k] = v;
   else if (where === 'peaks') { const i = +e.closest('[data-i]').dataset.i; if (k === 'x' && v === null) return; if (!S.peaks) S.peaks = D.pk.map(p => ({ ...p })); S.peaks[i][k] = v; if (k === 'x') { delete S.peaks[i].fwhm; delete S.peaks[i].prom; } }
   else { if (plug().edit ? plug().edit(S, where, +l.dataset.i, k, v) : (S[where][+l.dataset.i][k] = v, false)) reload(); }
@@ -256,7 +261,7 @@ document.addEventListener('input', ev => {
 const whatChanged = k => (plug() || GM.TOOLS[S.tool]).changed?.(S, k);
 /* the data changed through a setting or a click on the figure */
 const reload = () => { GM.load(S); S.dataId = ++seq; if (tab !== 'data') return; if ($('#text')) $('#text').value = S.text; if ($('#sheet')) GM.tableNew(S.text); if ($('#note')) $('#note').textContent = S.note; };
-const STAY = ['title', 'xTitle', 'yTitle', 'xMin', 'xMax', 'yMin', 'yMax', 'xStep', 'yStep', 'xDec', 'yDec', 'xRev', 'yRev', 'yLog', 'peakShow', 'peakDown', 'peakUnit', 'peakSer', 'prom', 'dist', 'maxPk', 'label', 'peakDec', 'base', 'lam', 'smooth', 'poly', 'norm', 'stack', 'gap', 'xIn', 'xKind', 'jac', 'topAx', 'topTitle', 'topStep', 'topDec', 'light', 'exc', 'excPos'];
+const STAY = ['title', 'xTitle', 'yTitle', 'xMin', 'xMax', 'yMin', 'yMax', 'xStep', 'yStep', 'xDec', 'yDec', 'xRev', 'yRev', 'yLog', 'peakShow', 'peakDown', 'peakUnit', 'peakSer', 'prom', 'dist', 'maxPk', 'label', 'peakDec', 'base', 'lam', 'smooth', 'poly', 'norm', 'stack', 'gap', 'xIn', 'xKind', 'jac', 'topAx', 'topTitle', 'topStep', 'topDec', 'light', 'exc', 'excPos', 'binW', 'binAt', 'order'];
 document.addEventListener('change', ev => {
   if (!S) return; const e = ev.target, id = e.id;
   if (id === 'dpi') { S.dpi = +e.value; paint(); later(); return; }
@@ -276,7 +281,7 @@ document.addEventListener('change', ev => {
       }
       p = GM.safe(p); p.series = p.styles.length ? p.styles : p.series;
       Object.keys(S.o).forEach(k => { if (k in p.o && !STAY.includes(k) && !(plug()?.stay || []).includes(k)) S.o[k] = p.o[k]; }); if (p.pal) S.pal = p.pal;
-      const c = GM.palette(S.pal, S.series.length); S.series.forEach((s, i) => { const q = p.series[i % (p.series.length || 1)] || {}; ['w', 'dash', 'op', 'mark', 'ms', 'every', 'fill'].forEach(k => { if (k in q) s[k] = q[k]; }); s.col = p.series[i]?.col || c[i]; if (p.series[i]?.edge) s.edge = p.series[i].edge; else delete s.edge; });
+      const c = GM.palette(S.pal, S.series.length); S.series.forEach((s, i) => { const q = p.series[i % (p.series.length || 1)] || {}; ['w', 'dash', 'op', 'mark', 'ms', 'every', 'fill'].forEach(k => { if (k in q) s[k] = q[k]; }); s.col = p.series[i]?.col || c[i]; if (p.series[i]?.edge) s.edge = p.series[i].edge; else delete s.edge; if (p.series[i]?.area) s.area = p.series[i].area; });
       change(true); say('Style taken over.');
     }); return;
   }
@@ -299,7 +304,11 @@ GM.fileName = S => (S.file || GM.TOOLS[S.tool].name).replace(/[\\/:*?"<>|\s]+/g,
 const files = {
   png: async () => { try { GM.save(await GM.png(GM.clean(D.svg, S.clear), D.W, D.H, S.dpi || 600), GM.fileName(S) + '.png'); say('PNG saved.'); } catch { say('The picture is too large for this browser. Choose a lower dpi, or take the SVG.', true); } },
   svg: () => { GM.save(new Blob([GM.clean(D.svg, S.clear)], { type: 'image/svg+xml' }), GM.fileName(S) + '.svg'); say('SVG saved.'); },
-  copy: async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': GM.png(GM.clean(D.svg, S.clear), D.W, D.H, Math.min(S.dpi || 600, 600)) })]); say('Copied. Paste it into Word or PowerPoint.'); } catch { say('This browser does not allow copying pictures. Download the PNG instead.', true); } },
+  copy: async () => {
+    const d = S.dpi || 600; let big = false;                                /* the resolution chosen beside Download PNG */
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': GM.png(GM.clean(D.svg, S.clear), D.W, D.H, d).catch(e => { big = true; throw e; }) })]); say(`Copied at ${d} dpi, ${Math.round(D.W / 72 * d)} × ${Math.round(D.H / 72 * d)} pixels. Paste it into Word or PowerPoint.`); }
+    catch { say(big ? 'The picture is too large for this browser. Choose a lower dpi, or take the SVG.' : 'This browser does not allow copying pictures. Download the PNG instead.', true); }
+  },
 };
 /* a colour chosen in the window or in the row in front goes through the field, like a typed one */
 const setColour = (id, c) => { const f = document.getElementById(id); if (!f) return; f.value = c; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -329,7 +338,7 @@ document.addEventListener('click', ev => {
   if (d.tab) { tab = d.tab; under(); return; }
   if (d.back) { S.o[d.back] = base.o[d.back]; if (whatChanged(d.back)) reload(); change(true); return; }
   if (d.preset && plug()) { const p = GM.PRESETS[d.preset], f = { one: .85, two: 1, slide: 2, poster: 2.7 }[d.preset], sheet = plug().whole(S); Object.assign(S.o, sheet ? { w: p.o.w, h: p.o.h, fit: d.preset === 'slide' ? 'page' : 'width' } : p.o); if (!sheet) { (plug().scale || []).forEach(k => { S.o[k] = +(base.o[k] * f).toFixed(1); }); S.series.forEach((s, i) => { s.w = +((base.series[i]?.w || 1.2) * f).toFixed(1); if (base.series[i]?.ms) s.ms = +(base.series[i].ms * f).toFixed(1); }); } change(true); return; }
-  if (d.preset) { const p = GM.PRESETS[d.preset]; Object.assign(S.o, p.o, { boxLine: +(p.lw * .85).toFixed(1), medW: +(p.lw * 1.7).toFixed(1), excSize: p.o.legSize, lightH: +(p.lw * 4.5).toFixed(1), whiskW: +(p.lw * .85).toFixed(1), ptSize: +(p.lw * 2.8).toFixed(1), meanSize: +(p.lw * 4.2).toFixed(1) }); S.series.forEach(s => { s.w = p.lw; }); change(true); return; }
+  if (d.preset) { const p = GM.PRESETS[d.preset]; Object.assign(S.o, p.o, { boxLine: +(p.lw * .85).toFixed(1), medW: +(p.lw * 1.7).toFixed(1), excSize: p.o.legSize, lightH: +(p.lw * 4.5).toFixed(1), whiskW: +(p.lw * .85).toFixed(1), ptSize: +(p.lw * 2.8).toFixed(1), meanSize: +(p.lw * 4.2).toFixed(1), sepW: +(p.lw * .7).toFixed(1), distLine: +(p.lw * .5).toFixed(1), joinW: +(p.lw * .85).toFixed(1) }); S.series.forEach(s => { s.w = p.lw; }); change(true); return; }
   if (d.pal) { useSet(d.pal); return; }
   if (id === 'maps') { GM.colours.openMaps('maps', S.pal, S.series.length, useSet); return; }
   if (d.maps) { GM.colours.openMaps(id, S.o[d.maps], S.regs?.length || 12, q => { S.o[d.maps] = q; if (whatChanged(d.maps)) reload(); change(true); }); return; }
@@ -365,11 +374,11 @@ const lift = p => {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'lifted'; g.setAttribute('transform', `translate(${(p.x - D.x) / D.k - drag.from[0]} ${(p.y - D.y) / D.k - drag.from[1]})`); g.append(drag.pic.cloneNode(true));
   to.style.opacity = .3; to.parentNode.append(g);
 };
-const ptr = ev => { const b = $('#stage svg').getBoundingClientRect(); return { x: (ev.clientX - b.left) / b.width * D.W, y: (ev.clientY - b.top) / b.height * D.H }; };
-document.addEventListener('pointerdown', ev => { drag = null; const h = D && !D.empty && ev.target.closest?.('#stage [data-drag]')?.dataset.drag; if (h && h !== '1') { const p = ptr(ev), m = plug().drag(S, D, h, p); if (m) { drag = { ...m, x0: p.x, y0: p.y, moved: false, on: true, pic: m.held && ev.target.closest('#stage [data-drag]').cloneNode(true), from: [(p.x - D.x) / D.k, (p.y - D.y) / D.k] }; ev.preventDefault(); } } else if (h) { const p = ptr(ev); drag = { x: p.x - D.F.leg.x, y: p.y - D.F.leg.y, x0: p.x, y0: p.y, moved: false, on: true }; ev.preventDefault(); } });
+const ptr = (ev, f) => { const b = f ? f.b : $('#stage svg').getBoundingClientRect(), { W, H } = f || D; return { x: (ev.clientX - b.left) / b.width * W, y: (ev.clientY - b.top) / b.height * H }; };
+document.addEventListener('pointerdown', ev => { drag = null; const h = D && !D.empty && ev.target.closest?.('#stage [data-drag]')?.dataset.drag; if (h && h !== '1') { const p = ptr(ev), m = plug().drag(S, D, h, p); if (m) { drag = { ...m, still: m.fixed && { b: $('#stage svg').getBoundingClientRect(), W: D.W, H: D.H }, x0: p.x, y0: p.y, moved: false, on: true, pic: m.held && ev.target.closest('#stage [data-drag]').cloneNode(true), from: [(p.x - D.x) / D.k, (p.y - D.y) / D.k] }; ev.preventDefault(); } } else if (h) { const p = ptr(ev); drag = { x: p.x - D.F.leg.x, y: p.y - D.F.leg.y, x0: p.x, y0: p.y, moved: false, on: true }; ev.preventDefault(); } });
 document.addEventListener('pointermove', ev => {
   if (!D || D.empty || !$('#stage svg')) return; const tip = $('#tip'), P = D.P;
-  if (drag?.on) { const p = ptr(ev); if (!drag.moved && Math.hypot(p.x - drag.x0, p.y - drag.y0) < 3) return; drag.moved = true; tip.hidden = true; if (drag.move) { if (drag.move(p)) reload(); paint(); lift(p); return; } const c = v => Math.round(Math.min(Math.max(v, 0), 100) * 10) / 10; Object.assign(S.o, { legPos: 'own', legX: c((p.x - drag.x - P.x) / P.w * 100), legY: c((p.y - drag.y - P.y) / P.h * 100) }); paint(); return; }
+  if (drag?.on) { const p = ptr(ev); if (!drag.moved && Math.hypot(p.x - drag.x0, p.y - drag.y0) < 3) return; drag.moved = true; tip.hidden = true; if (drag.move) { if (drag.move(drag.still ? ptr(ev, drag.still) : p)) reload(); paint(); lift(p); return; } const c = v => Math.round(Math.min(Math.max(v, 0), 100) * 10) / 10; Object.assign(S.o, { legPos: 'own', legX: c((p.x - drag.x - P.x) / P.w * 100), legY: c((p.y - drag.y - P.y) / P.h * 100) }); paint(); return; }
   if (!ev.target.closest?.('#stage')) { tip.hidden = true; return; }
   const p = ptr(ev); let h = '';
   if (p.x >= P.x && p.x <= P.x + P.w && p.y >= P.y && p.y <= P.y + P.h) {

@@ -169,21 +169,30 @@ GM.peaks = (x, y0, { down, prom, dist, max }) => {
   });
   return keep.sort((p, q) => p.x - q.x);
 };
-/* Quartiles: "inc" as numpy and Excel QUARTILE.INC, "exc" as Excel box charts and QUARTILE.EXC */
+/* Quantiles by the nine rules of Hyndman and Fan (the numbers of R's "type"): inc is type 7 (NumPy, Excel QUARTILE.INC), exc is type 6 (Excel QUARTILE.EXC) */
 GM.quantile = (v, p, how) => {
-  const s = [...v].sort((a, b) => a - b), n = s.length;
-  const h = how === 'exc' ? p * (n + 1) - 1 : p * (n - 1), k = Math.min(Math.max(h, 0), n - 1), f = Math.floor(k);
+  const s = [...v].sort((a, b) => a - b), n = s.length, at = j => s[Math.min(Math.max(j, 1), n) - 1], e = 1e-9;
+  if (how === 't1') return at(Math.ceil(n * p - e));
+  if (how === 't2') { const j = Math.floor(n * p + e); return Math.abs(n * p - j) < e ? (at(j) + at(j + 1)) / 2 : at(j + 1); }
+  if (how === 't3') { const g = n * p - .5, j = Math.floor(g + e); return Math.abs(g - j) < e && j % 2 === 0 ? at(j) : at(j + 1); }
+  const [a, b] = { exc: [0, 0], t4: [0, 1], t5: [.5, .5], t8: [1 / 3, 1 / 3], t9: [3 / 8, 3 / 8] }[how] || [1, 1];
+  const h = n * p + a + p * (1 - a - b) - 1, k = Math.min(Math.max(h, 0), n - 1), f = Math.floor(k);
   return s[f] + (k - f) * ((s[f + 1] ?? s[f]) - s[f]);
+};
+/* the two quartiles; "tukey" and "mm": the median of each half, with and without the value in the middle */
+GM.quartiles = (v, how) => {
+  if (how !== 'tukey' && how !== 'mm') return [GM.quantile(v, .25, how), GM.quantile(v, .75, how)];
+  const s = [...v].sort((a, b) => a - b), n = s.length, m = how === 'tukey' ? Math.ceil(n / 2) : Math.max(Math.floor(n / 2), 1); return [GM.quantile(s.slice(0, m), .5, 'inc'), GM.quantile(s.slice(n - m), .5, 'inc')];
 };
 GM.box = (v, o) => {
   const q = p => GM.quantile(v, p, o.quart), s = [...v].sort((a, b) => a - b), n = s.length;
-  const q1 = q(.25), med = q(.5), q3 = q(.75), iqr = q3 - q1, mean = s.reduce((a, b) => a + b, 0) / n;
-  let lo, hi;
-  if (o.whisk === 'range') { lo = s[0]; hi = s[n - 1]; } else if (o.whisk === 'p5') { lo = q(.05); hi = q(.95); } else {
+  const [q1, q3] = GM.quartiles(s, o.quart), med = GM.quantile(s, .5, 'inc'), iqr = q3 - q1, mean = s.reduce((a, b) => a + b, 0) / n, sd = n > 1 ? Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
+  const pc = { p1: 1, p2: 2, p5: 5, p10: 10, own: o.whiskP }[o.whisk]; let lo, hi;
+  if (o.whisk === 'range') { lo = s[0]; hi = s[n - 1]; } else if (pc != null) { lo = Math.min(q1, q(pc / 100)); hi = Math.max(q3, q(1 - pc / 100)); } else if (o.whisk === 'sd') { lo = Math.min(q1, mean - o.whiskS * sd); hi = Math.max(q3, mean + o.whiskS * sd); } else {
     lo = Math.min(q1, s.find(a => a >= q1 - o.whiskK * iqr)); hi = Math.max(q3, [...s].reverse().find(a => a <= q3 + o.whiskK * iqr));
   }
   const ci = 1.57 * iqr / Math.sqrt(n);
-  return { n, q1, med, q3, iqr, mean, lo, hi, cilo: med - ci, cihi: med + ci, out: s.filter(a => a < lo || a > hi), min: s[0], max: s[n - 1], sd: n > 1 ? Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0 };
+  return { n, q1, med, q3, iqr, mean, lo, hi, cilo: med - ci, cihi: med + ci, out: s.filter(a => a < lo || a > hi), min: s[0], max: s[n - 1], sd };
 };
 
 /* ---------- ticks ---------- */

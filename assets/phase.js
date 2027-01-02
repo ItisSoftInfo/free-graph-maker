@@ -1,4 +1,4 @@
-/* Phase diagrams: pressure and temperature of one substance, or temperature and composition of two metals. */
+/* Phase diagrams: pressure and temperature of one substance, or temperature and composition of two metals or of salt and water. */
 {
 const { make: { N, A, C, B, L, T }, r, esc, fmt, isNum } = GM, GAS = 8.314462618;
 
@@ -20,11 +20,11 @@ GM.SUBST = SUBST;
 const TU = { C: { n: '°C', f: k => k - 273.15, b: v => v + 273.15 }, K: { n: 'K', f: k => k, b: v => v }, F: { n: '°F', f: k => (k - 273.15) * 1.8 + 32, b: v => (v - 32) / 1.8 + 273.15 } };
 const PU = { Pa: 1, kPa: 1e3, MPa: 1e6, bar: 1e5, atm: 101325, mmHg: 133.322387 };
 const solve = (f, y, a, b) => { const up = f(b) > f(a); for (let i = 0; i < 60; i++) { const m = (a + b) / 2; (f(m) < y) === up ? a = m : b = m; } return (a + b) / 2; };
-const pure = o => o.phKind === 'water' || o.phKind === 'co2', metal = o => o.phKind === 'eut' || o.phKind === 'iso', made = o => pure(o) || metal(o), press = o => pure(o) || o.phKind === 'pt';
+const pure = o => o.phKind === 'water' || o.phKind === 'co2', metal = o => o.phKind === 'eut' || o.phKind === 'iso', salty = o => o.phKind === 'salt', made = o => pure(o) || metal(o) || salty(o), press = o => pure(o) || o.phKind === 'pt';
 const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 /* the limits of the axes when the page computes the lines */
 const view = o => {
-  let v; if (pure(o)) { const F = SUBST[o.phKind].view, e = p => 10 ** Math.round(Math.log10(p / PU[o.pUnit])); v = [...F[o.tUnit], ...F.p.map(e)]; } else v = [0, 100, o.phTL, Math.ceil((Math.max(o.phTA, o.phTB) + 75) / 50) * 50];
+  let v; if (pure(o)) { const F = SUBST[o.phKind].view, e = p => 10 ** Math.round(Math.log10(p / PU[o.pUnit])); v = [...F[o.tUnit], ...F.p.map(e)]; } else if (salty(o)) v = [0, 40, -30, 10]; else v = [0, 100, o.phTL, Math.ceil((Math.max(o.phTA, o.phTB) + 75) / 50) * 50];
   v = [o.xMin ?? v[0], o.xMax ?? v[1], o.yMin ?? v[2], o.yMax ?? v[3]]; if (pure(o) && v[2] <= 0) v[2] = v[3] / 1e8;
   return [Math.min(v[0], v[1]), Math.max(v[0], v[1]), Math.min(v[2], v[3]), Math.max(v[2], v[3])];
 };
@@ -57,6 +57,20 @@ const eut = o => {
 const iso = o => { const a = o.phTA + 273.15, b = (Math.abs(o.phTB - o.phTA) < 1 ? o.phTA + 1 : o.phTB) + 273.15;
   return { a, b, at: t => { const k = t + 273.15, p = Math.exp(-o.phHA * 1e3 / GAS * (1 / k - 1 / a)), q = Math.exp(-o.phHB * 1e3 / GAS * (1 / k - 1 / b)), s = Math.min(Math.max((1 - p) / (q - p), 0), 1); return [100 * s, 100 * s * q]; } }; };
 GM.metals = o => o.phKind === 'eut' ? eut(o) : iso(o);
+
+/* ---------- salt (NaCl) and water, weight % and °C ----------
+   Freezing line: Bodnar, 1993. Solubility above 0.1 °C: Sterner, Hall and Bodnar, 1988. Between the eutectic point and 0.1 °C a straight line:
+   there the solid salt is hydrohalite, NaCl·2H2O, with 61.86 % salt. */
+const SALT = { TE: -21.2, TP: .1, hyd: 61.86, ice: t => { const d = -t; return 1.78 * d - .0442 * d * d + 5.57e-4 * d ** 3; }, hal: t => { const u = t / 100; return 26.242 + .4928 * u + 1.42 * u * u - .223 * u ** 3; } };
+SALT.xE = SALT.ice(SALT.TE); SALT.sol = t => t < SALT.TP ? SALT.xE + (SALT.hal(SALT.TP) - SALT.xE) * (t - SALT.TE) / (SALT.TP - SALT.TE) : SALT.hal(t);
+SALT.at = t => { const b = t < SALT.TP ? SALT.hyd : 100; return t < SALT.TE ? { s: [0, b] } : { a: t < 0 ? [0, SALT.ice(t)] : null, b: [SALT.sol(t), b] }; };
+GM.SALT = SALT;
+const saltRows = () => {
+  const rows = [], put = (n, x, t) => rows.push([n, +x.toFixed(4), +t.toFixed(4)]), E = SALT.TE;
+  span(0, E, 60).forEach(t => put('Freezing line', SALT.ice(t), t)); [...span(E, SALT.TP, 20), ...span(SALT.TP, 60, 30).slice(1)].forEach(t => put('Solubility line', SALT.sol(t), t)); [0, SALT.hyd].forEach(x => put('Eutectic line', x, E));
+  put('Pure water freezes', 0, 0); put('Eutectic point', SALT.xE, E); [['Salt water', 11, 3], ['Ice + salt water', 6, -14], ['Salt + salt water', 32, -8], ['Ice + salt', 20, -26]].forEach(q => put('area: ' + q[0], q[1], q[2])); return rows;
+};
+const saltPhase = (x, t) => { const q = SALT.at(t); return q.s ? 'Ice + salt' : q.a && x < q.a[1] ? 'Ice + salt water' : x > q.b[0] ? 'Salt + salt water' : 'Salt water'; };
 const metalRows = o => {
   const rows = [], put = (n, [x, t]) => rows.push([n, +x.toFixed(4), +t.toFixed(4)]), a = o.phA || 'A', b = o.phB || 'B', U = span(0, 1, 40), D = [...U].reverse();
   if (o.phKind === 'eut') {
@@ -130,7 +144,7 @@ const geometry = (S, C) => {
   const { P, X, Y } = C, o = S.o, key = JSON.stringify([S.dataId, P, C.x0, C.x1, C.v0, C.v1, C.log, o.xRev, o.yRev]); if (memo.key === key && memo.data === GM.data && memo.text === S.text) return memo.g;
   const g = findFaces(GM.data.map(l => l.x.map((x, i) => [X(x) - P.x, C.log && l.y[i] <= 0 ? P.h * 3 : Y(l.y[i]) - P.y])), P.w, P.h);
   g.val = (x, y) => { const u = o.xRev ? C.x1 - x / P.w * (C.x1 - C.x0) : C.x0 + x / P.w * (C.x1 - C.x0), v = o.yRev ? C.v0 + y / P.h * (C.v1 - C.v0) : C.v1 - y / P.h * (C.v1 - C.v0); return [u, C.fi(v)]; };
-  g.faces.forEach(f => { f.reg = -1; if (made(o)) { const q = roomiest(f, g.segs, 1, 1, P.w, P.h), [x, y] = g.val(q.x, q.y), n = pure(o) ? phaseOf(SUBST[o.phKind], TU[o.tUnit].b(x), y * PU[o.pUnit]) : metalPhase(o, x, y); f.reg = GM.data.areas.findIndex(a => a.name === n); } });
+  g.faces.forEach(f => { f.reg = -1; if (made(o)) { const q = roomiest(f, g.segs, 1, 1, P.w, P.h), [x, y] = g.val(q.x, q.y), n = pure(o) ? phaseOf(SUBST[o.phKind], TU[o.tUnit].b(x), y * PU[o.pUnit]) : salty(o) ? saltPhase(x, y) : metalPhase(o, x, y); f.reg = GM.data.areas.findIndex(a => a.name === n); } });
   g.face = (x, y) => { let b = null; g.faces.forEach(f => { if (inside(f.poly, x, y)) b = f; }); return b; };                    /* sorted by size: the last hit is the smallest */
   if (!made(o)) GM.data.areas.forEach((a, i) => { const f = g.face(X(a.x) - P.x, Y(a.y) - P.y); if (f && f.reg < 0) f.reg = i; });
   g.name = (x, y) => { const f = g.face(X(x) - P.x, Y(y) - P.y); return f && f.reg >= 0 ? S.regs[f.reg].name : ''; };
@@ -147,13 +161,15 @@ GM.phaseWay = (S, C, axis, v) => {
 GM.lever = (S, C) => {
   const x = S.o.stX, y = S.o.stY; if (!isNum(x) || !isNum(y) || press(S.o)) return null; const w = GM.phaseWay(S, C, 1, y), i = w.findIndex(q => x >= q.a && x <= q.b); if (i < 0 || !/\+/.test(w[i].n)) return null;
   const { a, b, n } = w[i], one = q => q && q.n && !/\+/.test(q.n) ? q.n : '', part = n.split('+').map(t => t.trim()); let l = one(w[i - 1]), k = one(w[i + 1]); if (!l) l = part.find(p => p !== k) || part[0]; if (!k) k = part.find(p => p !== l) || part[1];
+  /* an end that the frame cuts off comes from the model, not from the edge of the figure */
+  const M = salty(S.o) ? SALT.at(y) : S.o.phKind === 'eut' ? eut(S.o).at(y) : null, e = M && (M.s || [M.a, M.b].find(q => q && x >= q[0] && x <= q[1])); if (e) { const A = salty(S.o) || a <= C.x0 + 1e-9 ? e[0] : a, B = salty(S.o) || b >= C.x1 - 1e-9 ? e[1] : b; return { a: A, b: B, l, r: k, n, fl: (B - x) / (B - A), fr: (x - A) / (B - A) }; }
   return { a, b, l, r: k, n, fl: (b - x) / (b - a), fr: (x - a) / (b - a) };
 };
 const nice = v => String(Math.abs(v) >= 1000 ? Math.round(v) : +(+v).toPrecision(4)).replace('-', '−');
 const temp = v => String(+(+v).toFixed(2)).replace('-', '−'), one = v => String(+(+v).toFixed(1));
 /* units: known for the computed diagrams, else the brackets at the end of the axis titles */
-const units = o => pure(o) ? [' ' + TU[o.tUnit].n, ' ' + o.pUnit] : metal(o) ? [` % ${GM.plain(o.phB)}`, ' °C'] : [o.xTitle, o.yTitle].map(t => { const m = /\(([^()]*)\)\s*$/.exec(GM.plain(t)); return m ? ' ' + m[1] : ''; });
-const pair = (o, x, y) => pure(o) ? `${temp(x)} ${TU[o.tUnit].n}, ${nice(y)} ${o.pUnit}` : metal(o) ? (x === 0 || x === 100 ? `${nice(y)} °C` : `${nice(x)} % ${o.phB}, ${nice(y)} °C`) : `${nice(x)}${units(o)[0]}, ${nice(y)}${units(o)[1]}`;
+const units = o => pure(o) ? [' ' + TU[o.tUnit].n, ' ' + o.pUnit] : metal(o) ? [` % ${GM.plain(o.phB)}`, ' °C'] : salty(o) ? [' % salt', ' °C'] : [o.xTitle, o.yTitle].map(t => { const m = /\(([^()]*)\)\s*$/.exec(GM.plain(t)); return m ? ' ' + m[1] : ''; });
+const pair = (o, x, y) => pure(o) ? `${temp(x)} ${TU[o.tUnit].n}, ${nice(y)} ${o.pUnit}` : metal(o) ? (x === 0 || x === 100 ? `${nice(y)} °C` : `${nice(x)} % ${o.phB}, ${nice(y)} °C`) : salty(o) ? (x === 0 ? `${temp(y)} °C` : `${fmt(x, 1)} % salt, ${temp(y)} °C`) : `${nice(x)}${units(o)[0]}, ${nice(y)}${units(o)[1]}`;
 
 /* ---------- drawing inside the axes ---------- */
 const layers = S => {
@@ -174,7 +190,7 @@ const layers = S => {
       F.areas = []; F.pts = []; F.names = [];
       const dots = !o.ptShow ? [] : d.points.map((p, i) => ({ p, i, s: S.pts[i] })).filter(a => a.s.on && at(C, a.p.x, a.p.y)); dots.forEach(a => { const x = X(a.p.x), y = Y(a.p.y); taken.push([x - o.phMs / 2 - 1, x + o.phMs / 2 + 1, y - o.phMs / 2 - 1, y + o.phMs / 2 + 1]); });
       const st = o.stShow && isNum(o.stX) && isNum(o.stY) && at(C, o.stX, o.stY) ? [X(o.stX), Y(o.stY)] : null; if (st) taken.push([st[0] - o.stSize / 2 - 2, st[0] + o.stSize / 2 + 2, st[1] - o.stSize / 2 - 2, st[1] + o.stSize / 2 + 2]);
-      const lev = o.stShow ? GM.lever(S, C) : null; F.lev = lev; if (lev && o.tieShow) taken.push([X(lev.a), X(lev.b), st[1] - 2, st[1] + 2].map((v, i, a) => i < 2 ? [Math.min(a[0], a[1]), Math.max(a[0], a[1])][i] : v));
+      const lev = o.stShow ? GM.lever(S, C) : null; F.lev = lev; if (lev && o.tieShow) taken.push([Math.min(Math.max(X(lev.a), P.x), P.x + P.w), Math.min(Math.max(X(lev.b), P.x), P.x + P.w), st[1] - 2, st[1] + 2].map((v, i, a) => i < 2 ? [Math.min(a[0], a[1]), Math.max(a[0], a[1])][i] : v));
       /* names of the areas */
       if (o.arShow) S.regs.forEach((g, i) => {
         if (!g.on || !g.name) return; const z = o.arSize, f = geo.faces.find(f => f.reg === i); if (!f && g.x == null) return; const opts = [[g.name], ...(g.name.includes(' ') && !/\+/.test(g.name) ? [GM.wrap(g.name, wid(g.name, z, o.arBold) * .62, z, o.font, o.arBold)] : [])];
@@ -185,7 +201,7 @@ const layers = S => {
       });
       /* tie line and state point */
       let m = '';
-      if (lev && o.tieShow) { const y = st[1], a = X(lev.a), b = X(lev.b); m += C.line(a, y, b, y, o.tieCol, o.tieW, o.tieDash); [[a, lev.a], [b, lev.b]].forEach(([x, v], k) => { m += C.mark('circle', x, y, o.stSize * .62, o.tieCol); if (o.tieDrop) m += C.line(x, y, x, P.y + P.h, o.tieCol, o.tieW * .7, 'dot'); if (o.tieVals) { const t = `${one(v)} %`, w = wid(t, o.stTextSize, true), left = x === Math.min(a, b), px = Math.min(Math.max(left ? x - 5 - w : x + 5, P.x + 2), P.x + P.w - w - 2), up = hits(px, px + w, y - 4 - o.stTextSize * .8, y - 3), dn = hits(px, px + w, y + 3, y + 4 + o.stTextSize * .8), py = up <= dn ? y - 4 : y + 4 + o.stTextSize * .8; m += C.T(px, py, t, { size: o.stTextSize, col: o.tieCol, bold: true }); taken.push([px, px + w, py - o.stTextSize, py + 2]); (F.tie ||= []).push({ x: px, y: py, t }); } }); }
+      if (lev && o.tieShow) { const y = st[1], a = X(lev.a), b = X(lev.b); const in_ = x => Math.min(Math.max(x, P.x), P.x + P.w); m += C.line(in_(a), y, in_(b), y, o.tieCol, o.tieW, o.tieDash); [[a, lev.a], [b, lev.b]].forEach(([x, v], k) => { if (x < P.x - .5 || x > P.x + P.w + .5) return; m += C.mark('circle', x, y, o.stSize * .62, o.tieCol); if (o.tieDrop) m += C.line(x, y, x, P.y + P.h, o.tieCol, o.tieW * .7, 'dot'); if (o.tieVals) { const t = `${one(v)} %`, w = wid(t, o.stTextSize, true), left = x === Math.min(a, b), px = Math.min(Math.max(left ? x - 5 - w : x + 5, P.x + 2), P.x + P.w - w - 2), up = hits(px, px + w, y - 4 - o.stTextSize * .8, y - 3), dn = hits(px, px + w, y + 3, y + 4 + o.stTextSize * .8), py = up <= dn ? y - 4 : y + 4 + o.stTextSize * .8; m += C.T(px, py, t, { size: o.stTextSize, col: o.tieCol, bold: true }); taken.push([px, px + w, py - o.stTextSize, py + 2]); (F.tie ||= []).push({ x: px, y: py, t }); } }); }
       if (st) { m += C.mark(o.stMark, st[0], st[1], o.stSize, o.stCol); if (o.stText) { const w = wid(o.stText, o.stTextSize), a = st[0] + o.stSize / 2 + 3, px = a + w > P.x + P.w - 2 ? st[0] - o.stSize / 2 - 3 - w : a, py = st[1] + o.stTextSize * 1.1; F.stText = { x: px, y: py }; m += C.T(px, py, o.stText, { size: o.stTextSize, col: o.stCol }); taken.push([px, px + w, py - o.stTextSize, py + 2]); } }
       /* special points: the label takes the freest of eight places */
       dots.forEach(({ p, i, s }) => {
@@ -217,7 +233,7 @@ const layers = S => {
 const isP = S => pure(S.o), isM = S => metal(S.o), isE = S => S.o.phKind === 'eut', ar = S => S.o.arShow, ln = S => S.o.lnShow, pt = S => S.o.ptShow, ptl = S => pt(S) && S.o.ptText, sts = S => S.o.stShow, tie = S => sts(S) && !press(S.o) && S.o.tieShow;
 GM.GROUPS.push(
   { id: 'phKind', t: 'Kind of phase diagram', for: 'phase', items: [
-    L('phKind', 'Diagram', 'water', { water: 'Water: pressure and temperature', co2: 'Carbon dioxide: pressure and temperature', eut: 'Two metals with a eutectic', iso: 'Two metals that mix fully', pt: 'My own data: pressure and temperature', tx: 'My own data: temperature and composition' }),
+    L('phKind', 'Diagram', 'water', { water: 'Water: pressure and temperature', co2: 'Carbon dioxide: pressure and temperature', salt: 'Salt and water: temperature and composition', eut: 'Two metals with a eutectic', iso: 'Two metals that mix fully', pt: 'My own data: pressure and temperature', tx: 'My own data: temperature and composition' }),
     L('tUnit', 'Temperature in', 'C', { C: '°C', K: 'K', F: '°F' }, isP), L('pUnit', 'Pressure in', 'kPa', { Pa: 'Pa', kPa: 'kPa', MPa: 'MPa', bar: 'bar', atm: 'atm', mmHg: 'mmHg' }, isP)] },
   { id: 'phMetals', t: 'The two metals', for: 'phase', items: [
     T('phA', 'Name of the first metal', 'A', isM), T('phB', 'Name of the second metal', 'B', isM), N('phTA', 'Melting point, first metal', 640, 50, 3400, 1, '°C', isM), N('phTB', 'Melting point, second metal', 480, 50, 3400, 1, '°C', isM),
@@ -233,14 +249,15 @@ GM.GROUPS.push(
     B('tieShow', 'Tie line where two phases meet', true, S => sts(S) && !press(S.o)), C('tieCol', 'Colour of the tie line', '#d6231f', tie), N('tieW', 'Width of the tie line', 1.2, .2, 8, .1, 'pt', tie), L('tieDash', 'Style of the tie line', 'solid', GM.DASHES, tie), B('tieVals', 'Write the two compositions', true, tie), B('tieDrop', 'Lines down to the axis', false, tie)] });
 
 const PT = { yLog: 'log', yRoom: 0, axBold: false, minor: 1, h: 92, w: 130, xStep: null, legPos: 'none', arSet: 'soft', xMin: null, xMax: null, yMin: null, yMax: null, yStep: null }, MT = { ...PT, yLog: 'lin', arSet: 'metal', stText: '' };
-const titles = o => pure(o) ? [`Temperature (${TU[o.tUnit].n})`, `Pressure (${o.pUnit})`] : [`Composition (${o.phKind === 'iso' ? 'atom' : 'weight'} % ${o.phB || 'B'})`, 'Temperature (°C)'];
+const titles = o => pure(o) ? [`Temperature (${TU[o.tUnit].n})`, `Pressure (${o.pUnit})`] : salty(o) ? ['Salt in the mixture (weight %)', 'Temperature (°C)'] : [`Composition (${o.phKind === 'iso' ? 'atom' : 'weight'} % ${o.phB || 'B'})`, 'Temperature (°C)'];
 const unit = o => ({ k: o.phKind, t: o.tUnit, p: o.pUnit, x: titles(o)[0], y: titles(o)[1] });
 const VAR = {
   water: { o: { ...PT, phKind: 'water', xTitle: 'Temperature (°C)', yTitle: 'Pressure (kPa)', tUnit: 'C', pUnit: 'kPa', stX: 25, stY: 101.325, stText: 'Room' } }, co2: { o: { ...PT, phKind: 'co2', xTitle: 'Temperature (°C)', yTitle: 'Pressure (kPa)', tUnit: 'C', pUnit: 'kPa', stX: 25, stY: 101.325, stText: 'Room' } },
+  salt: { o: { ...MT, phKind: 'salt', arSet: 'soft', xTitle: 'Salt in the mixture (weight %)', yTitle: 'Temperature (°C)', stX: 10, stY: -10 } },
   eut: { o: { ...MT, phKind: 'eut', phTA: 640, phTB: 480, xTitle: 'Composition (weight % B)', yTitle: 'Temperature (°C)', stX: 32, stY: 430, phTL: 100, phA: 'A', phB: 'B' } }, iso: { o: { ...MT, phKind: 'iso', phTA: 960, phTB: 1240, phTL: 800, phA: 'A', phB: 'B', xTitle: 'Composition (atom % B)', yTitle: 'Temperature (°C)', stX: 45, stY: 1100 } },
 };
 const baseOf = o => o.phKind === 'pt' ? 'water' : o.phKind === 'tx' ? 'eut' : o.phKind, LIM = ['xMin', 'xMax', 'yMin', 'yMax'], freeze = o => { const v = view(o); LIM.forEach((k, i) => { if (o[k] == null) o[k] = v[i]; }); };
-const ABOUT = { water: 'Water: the lines come from the international reference equations for water (IAPWS).', co2: 'Carbon dioxide: the lines come from the reference equations of Span and Wagner (1996).', eut: 'Two made-up metals. Change their numbers under "The two metals".', iso: 'Two made-up metals that mix fully, drawn with the ideal solution model. Change their numbers under "The two metals".' };
+const ABOUT = { water: 'Water: the lines come from the international reference equations for water (IAPWS).', co2: 'Carbon dioxide: the lines come from the reference equations of Span and Wagner (1996).', salt: 'Salt (NaCl) and water at normal air pressure, from published equations for the freezing line and the solubility. Below 0.1 °C the solid salt holds water (hydrohalite, NaCl·2H2O).', eut: 'Two made-up metals. Change their numbers under "The two metals".', iso: 'Two made-up metals that mix fully, drawn with the ideal solution model. Change their numbers under "The two metals".' };
 GM.KIND.phase = {
   nums: () => [1, 2],
   open: ['phKind', 'phMetals', 'size'],
@@ -249,7 +266,7 @@ GM.KIND.phase = {
   hint: () => 'Click any part to change it. Drag a name or the red point to move it.', about: S => ABOUT[S.o.phKind] || '', textHint: () => 'Three columns: name, x, y. Rows with one name make a line, a single row makes a point, and "area: Liquid" names the area around that place. Paste from Excel, or drop a file here.',
   serItems: () => [GM.ui.str('name', 'Name'), GM.ui.col('col', 'Colour'), GM.ui.num('w', 'Line width', 0, 10, .1, 'pt'), GM.ui.sel('dash', 'Line style', GM.DASHES), GM.ui.num('op', 'Strength', 5, 100, 1, '%'), { k: 'lab', t: 'Name on the line', y: 'chk' }, GM.ui.aut('at', 'Name at, % of the line')],
   load: S => {
-    const o = S.o; if (made(o)) S.text = [pure(o) ? ['name', `temperature (${TU[o.tUnit].n})`, `pressure (${o.pUnit})`] : ['name', `% ${o.phB}`, 'temperature (°C)'], ...(pure(o) ? pureRows(o) : metalRows(o))].map(q => q.join('\t')).join('\n');
+    const o = S.o; if (made(o)) S.text = [pure(o) ? ['name', `temperature (${TU[o.tUnit].n})`, `pressure (${o.pUnit})`] : ['name', `% ${salty(o) ? 'salt' : o.phB}`, 'temperature (°C)'], ...(pure(o) ? pureRows(o) : salty(o) ? saltRows() : metalRows(o))].map(q => q.join('\t')).join('\n');
     const d = parse(S.text), old = S.series || []; S.series = d.lines.map((l, i) => old[i] && !d.lines.some(q => q.name === old[i].src) && !old.some(q => q.src === l.name) ? { ...old[i], src: l.name, name: '' } : old.find(q => q.src === l.name)).map((s, i) => s || null);
     S.series = d.lines.map((l, i) => { const dim = /border|solvus/i.test(l.name), s = { col: GM.palette(S.pal, d.lines.length)[i], w: 1.5, dash: /border/i.test(l.name) ? 'dash' : 'solid', op: 100, mark: 'none', ms: 4, every: 10, fill: 0, on: true, lab: !/border/i.test(l.name), at: null, ...(dim ? { w: 1.1 } : {}), ...(S.series[i] || {}) }; return { ...s, name: s.src === l.name && s.name ? s.name : l.name, src: l.name }; });
     const match = (list, names, make) => names.map((n, i) => ({ ...make(n, i), ...((list || []).find(q => q.src === n) || {}), src: n }));
@@ -290,7 +307,7 @@ GM.KIND.phase = {
   read: (S, D) => {
     const o = S.o, { rt, tbl } = GM.ui, C = D.C, [ux, uy] = units(o).map(esc), ok = isNum(o.stX) && isNum(o.stY) && o.stX >= C.x0 && o.stX <= C.x1 && C.f(o.stY) >= C.v0 && C.f(o.stY) <= C.v1, nm = n => n ? `<b>${rt(n)}</b>` : 'an area without a name';
     const pts = GM.data.points.length ? tbl(['Special point', pure(o) ? 'Temperature' : press(o) ? 'Horizontal value' : 'Composition', pure(o) ? 'Pressure' : press(o) ? 'Vertical value' : 'Temperature'], GM.data.points.map((p, i) => [rt(S.pts[i].name), (pure(o) ? temp : nice)(p.x) + ux, nice(p.y) + uy])) : '';
-    let h = press(o) ? '<p>Each area is one phase. On a line, two phases exist side by side. At the triple point, three do. The boiling line ends at the critical point: beyond it, liquid and gas can no longer be told apart.</p>' : '<p>Each area shows which phases are stable at that composition and temperature. Above the liquidus everything is liquid, below the solidus everything is solid. In an area named with a plus sign, two phases exist together.</p>';
+    let h = press(o) ? '<p>Each area is one phase. On a line, two phases exist side by side. At the triple point, three do. The boiling line ends at the critical point: beyond it, liquid and gas can no longer be told apart.</p>' : salty(o) ? '<p>Each area shows what salt and water become at that mixture and temperature. Between the freezing line and the solubility line everything is liquid. Below the eutectic line everything is solid. In an area named with a plus sign, two phases exist together.</p>' : '<p>Each area shows which phases are stable at that composition and temperature. Above the liquidus everything is liquid, below the solidus everything is solid. In an area named with a plus sign, two phases exist together.</p>';
     if (ok) {
       const here = D.lay.F.geo.name(o.stX, o.stY); h += `<p>The state point is at ${nice(o.stX)}${ux} and ${nice(o.stY)}${uy}: ${nm(here)}. Drag it on the graph to read another place.</p>`;
       if (press(o)) {
@@ -299,14 +316,14 @@ GM.KIND.phase = {
         h += tbl(['Way', 'What happens'], [[`Heating at ${nice(o.stY)}${uy}, from left to right`, say(way(1, o.stY), ux)], [`More pressure at ${nice(o.stX)}${ux}, from bottom to top`, say(way(0, o.stX), uy)]]);
       } else {
         const w = GM.phaseWay(S, C, 0, o.stX).reverse(), l = GM.lever(S, C);
-        h += `<p>Cooling this alloy from the top of the graph:</p>` + tbl(['From', 'To', 'Phases'], w.map(q => [nice(q.b) + uy, nice(q.a) + uy, nm(q.n)]));
-        if (l) h += `<p>Lever rule at ${nice(o.stY)}${uy}: the tie line ends at ${nice(l.a)}${ux} (${rt(l.l)}) and ${nice(l.b)}${ux} (${rt(l.r)}). These are the compositions of the two phases. The share of a phase is the length of the tie line on the <em>other</em> side of the state point:</p>` + tbl(['Phase', 'Its composition', 'Share of the alloy'], [[rt(l.l), nice(l.a) + ux, `(${nice(l.b)} − ${nice(o.stX)}) / (${nice(l.b)} − ${nice(l.a)}) = <b>${fmt(l.fl * 100, 1)} %</b>`], [rt(l.r), nice(l.b) + ux, `(${nice(o.stX)} − ${nice(l.a)}) / (${nice(l.b)} − ${nice(l.a)}) = <b>${fmt(l.fr * 100, 1)} %</b>`]]);
+        h += `<p>Cooling this ${salty(o) ? 'mixture' : 'alloy'} from the top of the graph:</p>` + tbl(['From', 'To', 'Phases'], w.map(q => [nice(q.b) + uy, nice(q.a) + uy, nm(q.n)]));
+        if (l) h += `<p>Lever rule at ${nice(o.stY)}${uy}: the tie line ends at ${nice(l.a)}${ux} (${rt(l.l)}) and ${nice(l.b)}${ux} (${rt(l.r)}). These are the compositions of the two phases. The share of a phase is the length of the tie line on the <em>other</em> side of the state point:</p>` + tbl(['Phase', 'Its composition', `Share of the ${salty(o) ? 'mixture' : 'alloy'}`], [[rt(l.l), nice(l.a) + ux, `(${nice(l.b)} − ${nice(o.stX)}) / (${nice(l.b)} − ${nice(l.a)}) = <b>${fmt(l.fl * 100, 1)} %</b>`], [rt(l.r), nice(l.b) + ux, `(${nice(o.stX)} − ${nice(l.a)}) / (${nice(l.b)} − ${nice(l.a)}) = <b>${fmt(l.fr * 100, 1)} %</b>`]]);
         else h += '<p>Move the state point into an area with two phases, and the page works out how much of each there is.</p>';
       }
     }
-    h += pts; if (o.phKind === 'water') h += '<p>The melting line of water leans to the left, so pressure lowers the melting point of ice. In most substances, carbon dioxide among them, it leans to the right.</p>'; if (o.phKind === 'co2') h += '<p>The triple point lies above normal air pressure. That is why dry ice never melts in a room: it turns straight into gas.</p>';
+    h += pts; if (o.phKind === 'water') h += '<p>The melting line of water leans to the left, so pressure lowers the melting point of ice. In most substances, carbon dioxide among them, it leans to the right.</p>'; if (o.phKind === 'co2') h += '<p>The triple point lies above normal air pressure. That is why dry ice never melts in a room: it turns straight into gas.</p>'; if (salty(o)) h += '<p>The ice is pure water, so the liquid that is left gets saltier with every bit of ice. Below the eutectic point no salt water stays liquid: salt on a colder road does not melt the ice.</p>';
     return h;
   },
 };
-GM.TOOLS['phase-diagram'] = { card: S => { S.o.ptVals = false; }, name: 'Phase diagram', kind: 'phase', blurb: 'Pressure and temperature, or two metals mixed: which phase is stable.', about: ABOUT.water, o: {}, pal: 'ink', variants: VAR, start: S => { S.regs = []; S.pts = []; } };
+GM.TOOLS['phase-diagram'] = { card: S => { S.o.ptVals = false; }, name: 'Phase diagram', kind: 'phase', blurb: 'Water, carbon dioxide, salt and water, or two metals mixed: which phase is stable.', about: ABOUT.water, o: {}, pal: 'ink', variants: VAR, start: S => { S.regs = []; S.pts = []; } };
 }

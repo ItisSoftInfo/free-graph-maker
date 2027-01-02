@@ -178,7 +178,8 @@ GM.KIND.flow = {
   },
   /* moving a step by hand keeps all other steps where they are */
   drag: (S, D, h, p) => { const i = +h.split(':')[1], b = D.Q.box[i]; if (!b) return null; const Q = D.Q, dx = b.x - (p.x - D.x) / D.k, dy = b.y - (p.y - D.y) / D.k, g = { free: .01, quarter: .25, half: .5, one: 1 }[S.o.flSnap], at = v => Math.max(0, +(Math.round(v / g) * g).toFixed(2)); let n = null;
-    return { end: () => false, move: q => { n ||= freeze(S, D); const x = (q.x - D.x) / D.k + dx, y = (q.y - D.y) / D.k + dy, l = Q.lanes.findLast(t => y >= t.y) || Q.lanes[0], m = n[i], place = [at(Q.cOf(x)), at(Math.min((y - l.y - Q.pad) / Q.rh - .5, Math.round((l.h - 2 * Q.pad) / Q.rh)))]; if (m.lane === l.l && String(m.place) === String(place)) return false; m.lane = l.l; m.place = place; S.text = write(n); S.sample = false; return true; } }; },
+    /* fixed: the pointer is read on the figure as it was at the start. On the figure as it is now, a place could change the size, and the size the place, back and forth */
+    return { fixed: true, end: () => false, move: q => { n ||= freeze(S, D); const x = (q.x - D.x) / D.k + dx, y = (q.y - D.y) / D.k + dy, l = Q.lanes.findLast(t => y >= t.y) || Q.lanes[0], m = n[i], place = [at(Q.cOf(x)), at(Math.min((y - l.y - Q.pad) / Q.rh - .5, Math.round((l.h - 2 * Q.pad) / Q.rh)))]; if (m.lane === l.l && String(m.place) === String(place)) return false; m.lane = l.l; m.place = place; S.text = write(n); S.sample = false; return true; } }; },
   check: (S, D) => ({ box: D.Q.box.map(b => ({ id: b.n.id, x: b.x, y: b.y, w: b.w, h: b.h })), flows: D.R.map(e => ({ a: e.a.n.id, b: e.b.n.id, pts: e.pts })), W: D.Q.W, H: D.Q.H }),
   names: ['flPool'],
   tip: (S, D, p) => { const x = (p.x - D.x) / D.k, y = (p.y - D.y) / D.k, b = D.Q.box.find(b => Math.abs(x - b.x) <= b.w / 2 && Math.abs(y - b.y) <= b.h / 2); return b ? `<b>${TYPES[b.n.type][0]}</b><span>${MEAN[b.n.type]}</span>` : ''; },
